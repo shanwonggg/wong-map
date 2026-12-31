@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>3D Live Monitor</title>
+  <title>3D Live Wildlife Trade Monitor</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     body { margin: 0; padding: 0; background: #0b0f19; font-family: sans-serif; color: #fff; }
@@ -30,12 +30,14 @@
   <script>
     const statusEl = document.getElementById('status');
 
-    // Assemble full URLs safely
+    window.onerror = function(msg, url, line) {
+      statusEl.textContent = 'JS Error (line ' + line + '): ' + msg;
+    };
+
     const cdnHost = 'https://' + 'unpkg.com';
     const pkgPath = '/maplibre-gl@5.3.0/dist/maplibre-gl';
     const styleUrl = 'https://' + 'demotiles.maplibre.org/style.json';
     
-    // GDELT 2.0 GEO API endpoint for wildlife trafficking (past 7 days)
     const gdeltHost = 'https://' + 'api.gdeltproject.org';
     const gdeltQuery = encodeURIComponent('("wildlife trafficking" OR "illegal wildlife trade" OR poaching)');
     const feedUrl = `${gdeltHost}/api/v2/geo/geo?query=${gdeltQuery}&mode=pointdata&format=geojson&timespan=7d`;
@@ -57,7 +59,7 @@
       const map = new maplibregl.Map({
         container: 'map',
         style: styleUrl,
-        center:, // Fixed: restored [longitude, latitude] array
+        center: new Array(20, 10),
         zoom: 1.8
       });
 
@@ -76,11 +78,10 @@
         statusEl.textContent = 'Fetching live GDELT wildlife trade feed...';
         try {
           const response = await fetch(feedUrl);
-          if (!response.ok) throw new Error(`HTTP ${response.status}`);
+          if (!response.ok) throw new Error('HTTP ' + response.status);
           
           const rawData = await response.json();
 
-          // Filter out any GDELT features missing valid point coordinates
           const validFeatures = (rawData.features || []).filter(
             f => f.geometry && Array.isArray(f.geometry.coordinates) && f.geometry.coordinates.length >= 2
           );
