@@ -40,8 +40,8 @@
     
     const gdeltHost = 'https://' + 'api.gdeltproject.org';
     const gdeltQuery = encodeURIComponent('("wildlife trafficking" OR "illegal wildlife trade" OR poaching)');
-    const feedUrl = `${gdeltHost}/api/v2/geo/geo?query=${gdeltQuery}&mode=pointdata&format=geojson&timespan=7d`;
-
+    const feedUrl = '/api/wildlife';
+    
     const link = document.createElement('link');
     link.rel = 'stylesheet';
     link.href = cdnHost + pkgPath + '.css';
