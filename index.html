@@ -4,7 +4,8 @@
   <meta charset="utf-8" />
   <title>3D Live Earthquake Globe</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link rel="stylesheet" href="https://unpkg.com" />
+  <script src="https://unpkg.com"></script>
+  <link href="https://unpkg.com" rel="stylesheet" />
   <style>
     body { margin: 0; padding: 0; background: #0b0f19; font-family: sans-serif; }
     #map { position: absolute; top: 0; bottom: 0; width: 100%; }
@@ -13,9 +14,7 @@
 </head>
 <body>
 <div id="map"></div>
-<script type="module">
-  import * as maplibregl from 'https://unpkg.com';
-
+<script>
   const map = new maplibregl.Map({
     container: 'map',
     style: 'https://maplibre.org',
@@ -31,7 +30,7 @@
   map.addControl(new maplibregl.GlobeControl());
 
   map.on('load', async () => {
-    const feedUrl = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson';
+    const feedUrl = 'https://usgs.gov';
 
     const response = await fetch(feedUrl);
     const data = await response.json();
