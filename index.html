@@ -18,7 +18,7 @@
 
   const map = new maplibregl.Map({
     container: 'map',
-    style: 'https://demotiles.maplibre.org/style.json',
+    style: 'https://maplibre.org',
     center: [-100, 30],
     zoom: 1.8
   });
@@ -31,8 +31,7 @@
   map.addControl(new maplibregl.GlobeControl());
 
   map.on('load', async () => {
-    // Free live database: USGS M2.5+ Earthquakes from the past 7 days (GeoJSON)
-    const feedUrl = 'https://usgs.gov';
+    const feedUrl = 'https://earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson';
 
     const response = await fetch(feedUrl);
     const data = await response.json();
