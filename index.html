@@ -2,14 +2,13 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>Live Global News Globe</title>
+  <title>3D Live Earthquake Globe</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
-  <link href="https://unpkg.com" rel="stylesheet" />
+  <link rel="stylesheet" href="https://unpkg.com" />
   <style>
     body { margin: 0; padding: 0; background: #0b0f19; font-family: sans-serif; }
     #map { position: absolute; top: 0; bottom: 0; width: 100%; }
-    .maplibregl-popup-content { max-width: 260px; color: #111; }
-    .maplibregl-popup-content a { color: #0066cc; text-decoration: none; font-weight: bold; }
+    .maplibregl-popup-content { color: #111; max-width: 240px; }
   </style>
 </head>
 <body>
@@ -20,7 +19,7 @@
   const map = new maplibregl.Map({
     container: 'map',
     style: 'https://demotiles.maplibre.org/style.json',
-    center: [0, 20],
+    center: [-100, 30],
     zoom: 1.8
   });
 
@@ -32,42 +31,45 @@
   map.addControl(new maplibregl.GlobeControl());
 
   map.on('load', async () => {
-    // Live GDELT GEO 2.0 API returning GeoJSON points (no API key required)
-    const gdeltUrl = 'https://gdeltproject.org';
-    
-    try {
-      const response = await fetch(gdeltUrl);
-      const data = await response.json();
+    // Free live database: USGS M2.5+ Earthquakes from the past 7 days (GeoJSON)
+    const feedUrl = 'https://usgs.gov';
 
-      map.addSource('news', { type: 'geojson', data: data });
+    const response = await fetch(feedUrl);
+    const data = await response.json();
 
-      map.addLayer({
-        id: 'news-points',
-        type: 'circle',
-        source: 'news',
-        paint: {
-          'circle-radius': 6,
-          'circle-color': '#ff3b30',
-          'circle-stroke-width': 1.5,
-          'circle-stroke-color': '#ffffff'
-        }
-      });
+    map.addSource('earthquakes', { type: 'geojson', data: data });
 
-      map.on('click', 'news-points', (e) => {
-        const coords = e.features[0].geometry.coordinates.slice();
-        const props = e.features[0].properties;
-        
-        new maplibregl.Popup()
-          .setLngLat(coords)
-          .setHTML(`<strong>${props.name || 'Location'}</strong><br/>${props.html || 'Recent news event'}`)
-          .addTo(map);
-      });
+    map.addLayer({
+      id: 'quake-points',
+      type: 'circle',
+      source: 'earthquakes',
+      paint: {
+        'circle-radius': ['interpolate', ['linear'], ['get', 'mag'], 2.5, 5, 7, 16],
+        'circle-color': '#ff453a',
+        'circle-opacity': 0.85,
+        'circle-stroke-width': 1.5,
+        'circle-stroke-color': '#ffffff'
+      }
+    });
 
-      map.on('mouseenter', 'news-points', () => { map.getCanvas().style.cursor = 'pointer'; });
-      map.on('mouseleave', 'news-points', () => { map.getCanvas().style.cursor = ''; });
-    } catch (err) {
-      console.error('Failed to load news feed:', err);
-    }
+    map.on('click', 'quake-points', (e) => {
+      const coords = e.features[0].geometry.coordinates.slice();
+      const props = e.features[0].properties;
+      const date = new Date(props.time).toLocaleString();
+
+      new maplibregl.Popup()
+        .setLngLat(coords)
+        .setHTML(
+          `<strong>Magnitude ${props.mag}</strong><br/>` +
+          `${props.place}<br/>` +
+          `<small>${date}</small><br/>` +
+          `<a href="${props.url}" target="_blank">USGS Report</a>`
+        )
+        .addTo(map);
+    });
+
+    map.on('mouseenter', 'quake-points', () => { map.getCanvas().style.cursor = 'pointer'; });
+    map.on('mouseleave', 'quake-points', () => { map.getCanvas().style.cursor = ''; });
   });
 </script>
 </body>
