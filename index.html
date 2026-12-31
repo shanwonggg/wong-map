@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
   <meta charset="utf-8" />
-  <title>3D Live Earthquake Globe</title>
+  <title>3D Live Wildlife Trade Monitor</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <style>
     body { margin: 0; padding: 0; background: #0b0f19; font-family: sans-serif; color: #fff; }
@@ -12,7 +12,15 @@
       background: rgba(11, 15, 25, 0.85); padding: 8px 12px;
       border-radius: 6px; font-size: 13px; border: 1px solid #334155;
     }
-    .maplibregl-popup-content { color: #111; max-width: 240px; }
+    .maplibregl-popup-content { 
+      color: #111; 
+      max-width: 280px; 
+      max-height: 240px; 
+      overflow-y: auto; 
+      font-size: 13px;
+    }
+    .maplibregl-popup-content a { color: #0284c7; text-decoration: none; }
+    .maplibregl-popup-content a:hover { text-decoration: underline; }
   </style>
 </head>
 <body>
@@ -22,11 +30,15 @@
   <script>
     const statusEl = document.getElementById('status');
 
-    // Assemble full URLs safely with exact subdomains
+    // Assemble full URLs safely
     const cdnHost = 'https://' + 'unpkg.com';
     const pkgPath = '/maplibre-gl@5.3.0/dist/maplibre-gl';
     const styleUrl = 'https://' + 'demotiles.maplibre.org/style.json';
-    const feedUrl = 'https://' + 'earthquake.usgs.gov/earthquakes/feed/v1.0/summary/2.5_week.geojson';
+    
+    // 1. GDELT 2.0 GEO API endpoint for wildlife trafficking (past 7 days)
+    const gdeltHost = 'https://' + 'api.gdeltproject.org';
+    const gdeltQuery = encodeURIComponent('("wildlife trafficking" OR "illegal wildlife trade" OR poaching)');
+    const feedUrl = `${gdeltHost}/api/v2/geo/geo?query=${gdeltQuery}&mode=pointdata&format=geojson&timespan=7d`;
 
     const link = document.createElement('link');
     link.rel = 'stylesheet';
@@ -45,7 +57,7 @@
       const map = new maplibregl.Map({
         container: 'map',
         style: styleUrl,
-        center: [-100, 30],
+        center:, // Centered closer to Africa/Asia trade corridors
         zoom: 1.8
       });
 
@@ -61,46 +73,46 @@
       map.addControl(new maplibregl.GlobeControl());
 
       map.on('load', async () => {
-        statusEl.textContent = 'Fetching live USGS earthquake feed...';
+        statusEl.textContent = 'Fetching live GDELT wildlife trade feed...';
         try {
           const response = await fetch(feedUrl);
           const data = await response.json();
 
-          map.addSource('earthquakes', { type: 'geojson', data: data });
+          map.addSource('wildlife-news', { type: 'geojson', data: data });
 
+          // 2. Scale circle size by GDELT article 'count' instead of earthquake 'mag'
           map.addLayer({
-            id: 'quake-points',
+            id: 'news-points',
             type: 'circle',
-            source: 'earthquakes',
+            source: 'wildlife-news',
             paint: {
-              'circle-radius': ['interpolate', ['linear'], ['get', 'mag'], 2.5, 5, 7, 16],
-              'circle-color': '#ff453a',
+              'circle-radius': ['interpolate', ['linear'], ['coalesce', ['get', 'count'], 1], 1, 6, 15, 18],
+              'circle-color': '#f59e0b',
               'circle-opacity': 0.85,
               'circle-stroke-width': 1.5,
               'circle-stroke-color': '#ffffff'
             }
           });
 
-          map.on('click', 'quake-points', (e) => {
+          // 3. Render GDELT location 'name' and pre-formatted 'html' links in popup
+          map.on('click', 'news-points', (e) => {
             const coords = e.features[0].geometry.coordinates.slice();
             const props = e.features[0].properties;
-            const date = new Date(props.time).toLocaleString();
 
             new maplibregl.Popup()
               .setLngLat(coords)
               .setHTML(
-                `<strong>Magnitude ${props.mag}</strong><br/>` +
-                `${props.place}<br/>` +
-                `<small>${date}</small><br/>` +
-                `<a href="${props.url}" target="_blank">USGS Report</a>`
+                `<strong>${props.name || 'Reported Location'}</strong><br/>` +
+                `<small>Mentions: ${props.count || 1}</small><hr style="margin:6px 0;border:0;border-top:1px solid #ddd;"/>` +
+                `<div>${props.html || 'No article links provided.'}</div>`
               )
               .addTo(map);
           });
 
-          map.on('mouseenter', 'quake-points', () => { map.getCanvas().style.cursor = 'pointer'; });
-          map.on('mouseleave', 'quake-points', () => { map.getCanvas().style.cursor = ''; });
+          map.on('mouseenter', 'news-points', () => { map.getCanvas().style.cursor = 'pointer'; });
+          map.on('mouseleave', 'news-points', () => { map.getCanvas().style.cursor = ''; });
 
-          statusEl.textContent = `Live: ${data.features.length} earthquakes plotted`;
+          statusEl.textContent = `Live: ${data.features.length} wildlife trade locations (past 7d)`;
         } catch (err) {
           statusEl.textContent = 'Feed error: ' + err.message;
         }
