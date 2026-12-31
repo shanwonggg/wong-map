@@ -1,73 +1,71 @@
 <!DOCTYPE html>
-<html lang="en">
+<html>
 <head>
   <meta charset="utf-8" />
-  <title>3D Map with Pins</title>
+  <title>Live Global News Globe</title>
   <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <script src="https://unpkg.com"></script>
   <link href="https://unpkg.com" rel="stylesheet" />
   <style>
-    body { margin: 0; padding: 0; background: #000; }
+    body { margin: 0; padding: 0; background: #0b0f19; font-family: sans-serif; }
     #map { position: absolute; top: 0; bottom: 0; width: 100%; }
-    .maplibregl-popup-content {
-      font-family: sans-serif;
-      color: #111;
-      padding: 10px 14px;
-      border-radius: 6px;
-    }
+    .maplibregl-popup-content { max-width: 260px; color: #111; }
+    .maplibregl-popup-content a { color: #0066cc; text-decoration: none; font-weight: bold; }
   </style>
 </head>
 <body>
-  <div id="map"></div>
-  <script type="module">
-    import * as maplibregl from 'https://unpkg.com';
+<div id="map"></div>
+<script>
+  const map = new maplibregl.Map({
+    container: 'map',
+    style: 'https://demotiles.maplibre.org/style.json',
+    center: [0, 20],
+    zoom: 1.8
+  });
 
-    const map = new maplibregl.Map({
-      container: 'map',
-      style: 'https://maplibre.org',
-      center: [-30, 30],
-      zoom: 2
-    });
+  map.on('style.load', () => {
+    map.setProjection({ type: 'globe' });
+  });
 
-    map.on('style.load', () => {
-      map.setProjection({ type: 'globe' });
-    });
+  map.on('load', async () => {
+    // Free GDELT GeoJSON API (No API key needed) - fetches recent global news
+    const gdeltUrl = 'https://gdeltproject.org';
+    
+    try {
+      const response = await fetch(gdeltUrl);
+      const data = await response.json();
 
-    map.addControl(new maplibregl.NavigationControl());
-    map.addControl(new maplibregl.GlobeControl());
+      map.addSource('news', { type: 'geojson', data: data });
 
-    // 1. Define your locations [Longitude, Latitude]
-    const places = [
-      {
-        name: 'New York City',
-        coords: [-74.0060, 40.7128],
-        description: 'Empire State Building & Central Park',
-        color: '#e63946'
-      },
-      {
-        name: 'London',
-        coords: [-0.1276, 51.5072],
-        description: 'Thames River & Big Ben',
-        color: '#2a9d8f'
-      },
-      {
-        name: 'Tokyo',
-        coords: [139.6917, 35.6895],
-        description: 'Shibuya & Mount Fuji views',
-        color: '#f4a261'
-      }
-    ];
+      map.addLayer({
+        id: 'news-points',
+        type: 'circle',
+        source: 'news',
+        paint: {
+          'circle-radius': 6,
+          'circle-color': '#ff3b30',
+          'circle-stroke-width': 1.5,
+          'circle-stroke-color': '#ffffff'
+        }
+      });
 
-    // 2. Add a pin and popup for each location
-    places.forEach((place) => {
-      const popup = new maplibregl.Popup({ offset: 25 }).setHTML(
-        `<strong>${place.name}</strong><p style="margin:4px 0 0;">${place.description}</p>`
-      );
+      map.on('click', 'news-points', (e) => {
+        const coords = e.features[0].geometry.coordinates.slice();
+        const props = e.features[0].properties;
+        
+        // GDELT embeds article HTML links inside props.html
+        new maplibregl.Popup()
+          .setLngLat(coords)
+          .setHTML(`<strong>${props.name || 'Location'}</strong><br/>${props.html || 'Recent news event'}`)
+          .addTo(map);
+      });
 
-      new maplibregl.Marker({ color: place.color })
-        .setLngLat(place.coords)
-        .setPopup(popup)
-        .addTo(map);
-    });
-  </script>
+      map.on('mouseenter', 'news-points', () => { map.getCanvas().style.cursor = 'pointer'; });
+      map.on('mouseleave', 'news-points', () => { map.getCanvas().style.cursor = ''; });
+    } catch (err) {
+      console.error('Failed to load news feed:', err);
+    }
+  });
+</script>
 </body>
 </html>
