@@ -1,0 +1,35 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>My Map</title>
+  <!-- Load Leaflet CSS -->
+  <link rel="stylesheet" href="https://unpkg.com" />
+  <style>
+    body { margin: 0; padding: 0; }
+    #map { height: 100vh; width: 100vw; }
+  </style>
+</head>
+<body>
+  <div id="map"></div>
+
+  <!-- Load Leaflet JS -->
+  <script src="https://unpkg.com"></script>
+  <script>
+    // 1. Initialize map centered on New York City [lat, lng], zoom level 12
+    const map = L.map('map').setView([40.7128, -74.0060], 12);
+
+    // 2. Add free CARTO Positron base tiles (clean look, no API key needed)
+    L.tileLayer('https://{s}about:sanitized{z}/{x}/{y}{r}.png', {
+      attribution: '&copy; OpenStreetMap contributors &copy; CARTO',
+      maxZoom: 19
+    }).addTo(map);
+
+    // 3. Add a sample pin with hover tooltip and click popup
+    const marker = L.marker([40.7128, -74.0060]).addTo(map);
+    marker.bindTooltip("Hover text: NYC");
+    marker.bindPopup("<b>New York City</b><br>Click popup details here.");
+  </script>
+</body>
+</html>
